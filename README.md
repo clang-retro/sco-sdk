@@ -1,5 +1,8 @@
 # sco-sdk
 
+[![built with clang-retro](https://clang-retro.github.io/assets/brand/badges/built-with.svg)](https://clang-retro.github.io/)
+[![target: SCO UNIX](https://clang-retro.github.io/assets/brand/badges/sco.svg)](https://github.com/clang-retro/sco-sdk)
+
 A sysroot, examples and tests for SCO UnixWare and OpenServer on 32-bit
 x86, built with clang from
 [clang-retro/llvm](https://github.com/clang-retro/llvm) (its `i386-pc-sco`
