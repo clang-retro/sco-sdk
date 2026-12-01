@@ -1,0 +1,87 @@
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# Copyright (c) 2026 clang-retro contributors
+#
+# Reference API for the completeness count (docs/completeness.md).
+# The routines that the System V ABI (SVR4, Intel386 supplement) puts in
+# libsys, libc and libm, and that UnixWare and OpenServer programs use.
+# The list is written from the published interface names only.
+#
+# Format: "[area]" starts an area. Each other line has one or more names.
+
+[System calls]
+access acct alarm brk chdir chmod chown chroot close creat dup dup2
+execve _exit fchdir fchmod fchown fcntl fork fstat fstatvfs fsync
+getcontext getdents getegid geteuid getgid getgroups getitimer getmsg
+getpgid getpgrp getpid getpmsg getppid getrlimit getsid getuid ioctl
+kill lchown link lseek lstat memcntl mkdir mknod mmap mount mprotect
+msync munmap nice open pause pipe poll profil ptrace putmsg putpmsg read
+readlink readv rename rmdir sbrk setcontext setgid setgroups setitimer
+setpgid setpgrp setrlimit setsid setuid sigaction sigaltstack sigpending
+sigprocmask sigsend sigsendset sigsuspend stat statvfs stime symlink
+sync sysinfo time times ulimit umask umount uname unlink utime wait
+waitid waitpid write writev
+
+[Process and signals]
+abort atexit execl execle execlp execv execvp exit getenv getlogin
+makecontext pclose popen putenv raise sighold sigignore sigrelse sigset
+sigpause signal sleep swapcontext system sigaddset sigdelset sigemptyset
+sigfillset sigismember setjmp longjmp sigsetjmp siglongjmp
+
+[Files and directories]
+closedir opendir readdir rewinddir seekdir telldir ftw nftw getcwd
+isatty mkfifo realpath remove tempnam tmpfile tmpnam ttyname ctermid
+cuserid lockf fattach fdetach ftok
+
+[Terminal]
+cfgetispeed cfgetospeed cfsetispeed cfsetospeed tcdrain tcflow tcflush
+tcgetattr tcgetpgrp tcgetsid tcsendbreak tcsetattr tcsetpgrp grantpt
+ptsname unlockpt getpass
+
+[IPC]
+msgctl msgget msgrcv msgsnd semctl semget semop shmat shmctl shmdt shmget
+
+[Users and groups]
+getgrent getgrgid getgrnam setgrent endgrent getpwent getpwnam getpwuid
+setpwent endpwent initgroups
+
+[Standard I/O]
+clearerr fclose fdopen feof ferror fflush fgetc fgetpos fgets fileno
+fopen fprintf fputc fputs fread freopen fscanf fseek fsetpos ftell
+fwrite getc getchar gets getw perror printf putc putchar puts putw
+rewind scanf setbuf setvbuf sprintf sscanf ungetc vfprintf vprintf
+vsprintf
+
+[Strings and memory]
+memccpy memchr memcmp memcpy memmove memset strcat strchr strcmp strcoll
+strcpy strcspn strdup strerror strlen strncat strncmp strncpy strpbrk
+strrchr strspn strstr strtok strxfrm swab
+
+[Conversion and characters]
+atof atoi atol strtod strtol strtoul abs labs div ldiv toascii tolower
+toupper _tolower _toupper isalnum isalpha iscntrl isdigit isgraph islower
+isprint ispunct isspace isupper isxdigit isascii mblen mbstowcs mbtowc
+wcstombs wctomb ecvt fcvt gcvt l64a a64l
+
+[Memory allocation]
+calloc free malloc realloc
+
+[Search and sort]
+bsearch lfind lsearch qsort hcreate hdestroy hsearch tdelete tfind
+tsearch twalk
+
+[Time and locale]
+asctime clock ctime difftime gmtime localtime mktime strftime tzset
+getdate localeconv setlocale nl_langinfo catopen catgets catclose
+gettxt
+
+[Options and messages]
+getopt getsubopt fmtmsg
+
+[Random numbers]
+rand srand drand48 erand48 lrand48 nrand48 mrand48 jrand48 srand48
+seed48 lcong48
+
+[Math]
+acos asin atan atan2 ceil cos cosh exp fabs floor fmod frexp ldexp log
+log10 modf pow sin sinh sqrt tan tanh erf erfc gamma lgamma hypot j0 j1
+jn y0 y1 yn cbrt copysign logb nextafter scalb finite isnan

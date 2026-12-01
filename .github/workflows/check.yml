@@ -71,6 +71,9 @@ jobs:
         run: |
           LLVM_SRC=$PWD/llvm PICOLIBC_SRC=$PWD/picolibc WORK=$RUNNER_TEMP/build-sco \
             ./build-sysroot.sh sysroot/i386-pc-sco
+      - name: Completeness
+        run: |
+          LLD=$BIN/ld.lld tools/completeness.sh sysroot/i386-pc-sco -v | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Tests
         run: |
           CC=$BIN/clang SYSROOT=$PWD/sysroot/i386-pc-sco tests/run-tests.sh tests-out
