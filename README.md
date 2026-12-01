@@ -8,6 +8,8 @@ OpenServer on 32-bit x86. Use it with clang from
 [clang-retro/llvm](https://github.com/clang-retro/llvm) and its
 `i386-pc-sco` target. You do not need files from SCO.
 
+Completeness: 57% ([how we measure it](docs/completeness.md))
+
 | System | Releases | State |
 |---|---|---|
 | SCO UnixWare | 2.x, 7.x (and Caldera OpenUNIX 8) | static programs work, tested in scorun |
