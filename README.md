@@ -19,13 +19,28 @@ No program has operated on a real UnixWare or OpenServer system yet.
 
 ## Quick start
 
-    BIN=.../bin LLVM_SRC=llvm PICOLIBC_SRC=picolibc ./build-sysroot.sh <bin>/../i386-pc-sco
-    clang --target=i386-pc-sco hello.c -o hello
-    cc -o scorun tools/scorun.c && ./scorun ./hello
+Install the compiler and the SCO sysroot with one command
+(Linux x86_64):
+
+```sh
+curl -fsSL https://clang-retro.github.io/install.sh | sh -s -- sco
+export PATH="$HOME/.local/opt/clang-retro/bin:$PATH"
+clang --config=sco.cfg -O2 hello.c -o hello
+```
+
+Or use the Docker image (any host that runs Docker):
+
+```sh
+docker run --rm -v "$PWD:/src" ghcr.io/clang-retro/sco clang -O2 hello.c -o hello
+```
+
+Refer to [Installing](docs/install.md) for all of the options, and to
+[Building](docs/building.md) to build the sysroot yourself.
 
 ## Documentation
 
-Refer to [docs/index.md](docs/index.md).
+Refer to [docs/index.md](docs/index.md) and
+[Installing](docs/install.md).
 
 ## License
 
