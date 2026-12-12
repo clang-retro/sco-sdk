@@ -1,5 +1,6 @@
 # SCO SDK documentation
 
+- [Installing](install.md): the install script and the Docker image
 - [Building the sysroot](building.md)
 - [What a program is](programs.md)
 - [Running programs on Linux](running.md) with scorun.
