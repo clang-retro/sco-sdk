@@ -72,6 +72,7 @@ enum {
     L_unlink = 10, L_chdir = 12, L_time = 13, L_lseek = 19, L_getpid = 20,
     L_access = 33, L_kill = 37, L_mkdir = 39, L_rmdir = 40, L_brk = 45,
     L_ioctl = 54, L_stat64 = 195, L_fstat64 = 197, L_exit_group = 252,
+    L_chmod = 15, L_utime = 30, L_fcntl = 55, L_getdents64 = 220,
 };
 
 /* The SVR4 numbers, which UnixWare and OpenServer share. */
@@ -80,9 +81,39 @@ enum {
     S_link = 9, S_unlink = 10, S_chdir = 12, S_time = 13, S_brk = 17,
     S_stat = 18, S_lseek = 19, S_getpid = 20, S_fstat = 28, S_access = 33,
     S_kill = 37, S_ioctl = 54, S_rmdir = 79, S_mkdir = 80,
+    S_chmod = 15, S_utime = 30, S_fcntl = 62, S_getdents = 81,
 };
 
-enum { X_none, X_brk, X_stat, X_ioctl };
+enum { X_none, X_brk, X_stat, X_ioctl, X_dents };
+
+/* Linux directory entries (struct linux_dirent64), n bytes at l, to SVR4
+ * ones (d_ino and d_off of 32 bits, d_reclen, d_name) at b. Returns the
+ * size of the SVR4 entries, which is not more than n. */
+static size_t dents_to_svr4(const unsigned char *l, size_t n, unsigned char *b)
+{
+    size_t out = 0;
+    for (size_t o = 0; o + 19 < n;) {
+        uint64_t ino, off;
+        uint16_t lreclen, reclen;
+        memcpy(&ino, l + o, 8);
+        memcpy(&off, l + o + 8, 8);
+        memcpy(&lreclen, l + o + 16, 2);
+        if (lreclen < 20)
+            break;
+        const char *name = (const char *)l + o + 19;
+        size_t      len = strnlen(name, lreclen - 19);
+        uint32_t    ino32 = (uint32_t)ino, off32 = (uint32_t)off;
+        reclen = (uint16_t)((10 + len + 1 + 3) & ~3u);
+        memset(b + out, 0, reclen);
+        memcpy(b + out, &ino32, 4);
+        memcpy(b + out + 4, &off32, 4);
+        memcpy(b + out + 8, &reclen, 2);
+        memcpy(b + out + 10, name, len);
+        out += reclen;
+        o += lreclen;
+    }
+    return out;
+}
 
 static int   verbose, openserver;
 static pid_t child;
@@ -277,6 +308,14 @@ int main(int argc, char **argv)
             break;
         case S_rmdir: nr = L_rmdir; break;
         case S_mkdir: nr = L_mkdir; break;
+        case S_chmod: nr = L_chmod; break;
+        case S_utime: nr = L_utime; break;
+        case S_fcntl:
+            /* F_DUPFD, F_GETFD, F_SETFD, F_GETFL: the same numbers. */
+            if (arg[1] <= 3)
+                nr = L_fcntl;
+            break;
+        case S_getdents: nr = L_getdents64; extra = X_dents; break;
         default: break;
         }
 
@@ -317,6 +356,17 @@ int main(int argc, char **argv)
                 res = 0;
             } else if (extra == X_ioctl) {
                 res = 0;
+            } else if (extra == X_dents && res > 0) {
+                unsigned char *l = malloc((size_t)res), *b = malloc((size_t)res);
+                if (l && b && rmem(arg[1], l, (size_t)res) == 0) {
+                    size_t out = dents_to_svr4(l, (size_t)res, b);
+                    wmem(arg[1], b, out);
+                    res = (long)out;
+                } else {
+                    res = -12; /* ENOMEM */
+                }
+                free(l);
+                free(b);
             }
         }
         if (verbose)

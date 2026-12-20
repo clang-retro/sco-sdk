@@ -11,17 +11,22 @@
 #   BIN           directory with clang, llvm-ar and the other LLVM tools
 #                 (clang-retro/llvm, with the X86 back end and the
 #                 i386-pc-sco target)
-#   LLVM_SRC      clang-retro/llvm checkout (compiler-rt)
+#   LLVM_SRC      clang-retro/llvm checkout (compiler-rt, and runtimes,
+#                 libcxx, libcxxabi and libunwind for the C++ library)
 #   PICOLIBC_SRC  clang-retro/picolibc checkout
 #   WORK          build directory (default: ./build-sco)
 #   MARCH         CPU the libraries are built for (default: i386)
+#   CXXLIB        no: do not build the C++ library (default: yes)
 #
 # OUT gets the layout clang's SCO driver links against (it is the default
 # sysroot when it is ../i386-pc-sco from clang's bin directory; otherwise
 # pass it with --sysroot):
 #
 #   usr/include/  picolibc's headers
-#   usr/lib/      crt1.o libc.a libm.a libclang_rt.builtins.a
+#   usr/lib/      crt1.o libc.a libm.a libclang_rt.builtins.a, and the
+#                 C++ library: libc++.a (with libc++abi and libunwind in
+#                 it), libc++abi.a, libunwind.a, libc++experimental.a
+#   usr/include/c++/v1/  the C++ library's headers
 #
 # Everything in it can be redistributed. Nothing from SCO is used.
 set -e
@@ -90,4 +95,10 @@ done
 ! "$BIN/llvm-objdump" -d "$lib" | grep -qw 'xmm[0-9]*' ||
   { echo "SSE instructions left in $lib" >&2; exit 1; }
 cp "$lib" "$out/usr/lib/libclang_rt.builtins.a"
+
+# The C++ library (tools/build-libcxx.sh).
+if [ "${CXXLIB:-yes}" != no ]; then
+  BIN=$BIN LLVM_SRC=$LLVM_SRC TARGET=$triple FLAGS=$flags WORK=$WORK/libcxx \
+    sh "$(dirname "$0")/tools/build-libcxx.sh" "$out"
+fi
 echo "sysroot written to $out"

@@ -13,7 +13,8 @@ know. Both systems load it:
   The layer uses only the calls UnixWare (SVR4.2) and OpenServer (SVR3.2
   with iBCS2) number the same: `read`, `write`, `open`, `close`, `lseek`,
   the old `stat` and `fstat`, `brk`, `time`, `link`, `unlink`, `mkdir`,
-  `rmdir`, `chdir`, `access`, `ioctl`, `getpid`, `kill` and `exit`.
+  `rmdir`, `chdir`, `access`, `ioctl`, `getpid`, `kill`, `exit`, `chmod`,
+  `utime`, `fcntl` and `getdents`.
 - So some things are simpler than on the systems themselves: `rename` is
   `link` and then `unlink` (not atomic, and not for directories), `lstat`
   is `stat`, the clock has whole seconds, and inode numbers, user and
