@@ -37,6 +37,15 @@ docker run --rm -v "$PWD:/src" ghcr.io/clang-retro/sco clang -O2 hello.c -o hell
 Refer to [Installing](docs/install.md) for all of the options, and to
 [Building](docs/building.md) to build the sysroot yourself.
 
+To start a CMake project, use the [CMake template](https://github.com/clang-retro/cmake-template):
+
+```sh
+cmake -B build -DCLANG_RETRO_TARGET=sco
+cmake --build build
+```
+
+Refer to [Start a CMake project](docs/cmake.md).
+
 ## Documentation
 
 Refer to [docs/index.md](docs/index.md) and
