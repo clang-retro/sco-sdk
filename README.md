@@ -18,7 +18,7 @@ Completeness: 57% ([how we measure it](docs/completeness.md))
 No program has operated on a real UnixWare or OpenServer system yet.
 
 The sysroot has the C++ library of LLVM (libc++): C++26 with exceptions,
-RTTI and `<filesystem>`. Refer to [C++](docs/cxx.md).
+RTTI, threads, `<filesystem>` and time zones. Refer to [C++](docs/cxx.md).
 
 ## Quick start
 

@@ -78,12 +78,16 @@ if $CC $flags -O2 "$here/examples/hello.c" -o "$out/hello"; then
 else
   bad "build hello"
 fi
-# C++26 with libc++, exceptions, RTTI, thread_local and <filesystem>
-# (examples/cxx26test.cpp). The library is for one thread.
+# C++26 with libc++, exceptions, RTTI, threads, thread_local,
+# <filesystem>, time zones and the UTF-8 locale (examples/cxx26test.cpp).
+# The time zone database is tzdata.zi in the sysroot (TZDIR).
 if [ "${CXXTEST:-yes}" != no ]; then
+  TZDIR=$(cd "$SYSROOT" && pwd)/usr/share/zoneinfo
+  export TZDIR
   for o in -O0 -O2; do
     n=sco$o
-    if $CXX $flags -std=c++26 $o "$here/examples/cxx26test.cpp" -o "$out/cxx26test$n"; then
+    if $CXX $flags -std=c++26 -fexperimental-library $o "$here/examples/cxx26test.cpp" \
+      -o "$out/cxx26test$n"; then
       ok "build cxx26test$n"
       check "cxx26test$n" 0 "cxx26test: static destructor ran" "./cxx26test$n"
       SCORUN_FLAGS=-o check "cxx26test$n-openserver" 0 "cxx26test: static destructor ran" \

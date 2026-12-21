@@ -19,8 +19,11 @@
  * an SVR4 error number on failure, and the old struct stat converted.
  * Then the program goes on after the lcall.
  *
- * -o gives OpenServer's error numbers for the few that differ from
- * UnixWare's (ENOTEMPTY and ELOOP); -v prints each call. Only what the C
+ * -o runs the program as OpenServer does: uname (utssys) gives "SCO_SV"
+ * in place of "UNIX_SV", the calls that OpenServer numbers differently
+ * (lstat, symlink, readlink, statfs, rename and the Xenix calls chsize,
+ * ftime and nap) use its numbers, and the error numbers that differ
+ * (ENOTEMPTY and ELOOP) are OpenServer's. -v prints each call. Only what the C
  * library in the sysroot uses is translated; any other call fails with
  * ENOSYS. Needs an x86-64 or i386 Linux host that runs 32-bit programs.
  */
@@ -73,6 +76,9 @@ enum {
     L_access = 33, L_kill = 37, L_mkdir = 39, L_rmdir = 40, L_brk = 45,
     L_ioctl = 54, L_stat64 = 195, L_fstat64 = 197, L_exit_group = 252,
     L_chmod = 15, L_utime = 30, L_fcntl = 55, L_getdents64 = 220,
+    L_rename = 38, L_gettimeofday = 78, L_symlink = 83, L_readlink = 85,
+    L_ftruncate = 93, L_fchmod = 94, L_poll = 168, L_lstat64 = 196,
+    L_statfs64 = 268, L_fstatfs64 = 269, L_pause = 29,
 };
 
 /* The SVR4 numbers, which UnixWare and OpenServer share. */
@@ -82,9 +88,60 @@ enum {
     S_stat = 18, S_lseek = 19, S_getpid = 20, S_fstat = 28, S_access = 33,
     S_kill = 37, S_ioctl = 54, S_rmdir = 79, S_mkdir = 80,
     S_chmod = 15, S_utime = 30, S_fcntl = 62, S_getdents = 81,
+    S_utssys = 57, S_poll = 87, S_pause = 29,
 };
 
-enum { X_none, X_brk, X_stat, X_ioctl, X_dents };
+/* The calls that UnixWare (SVR4) and OpenServer (iBCS2, and the Xenix
+ * calls: number << 8 | 40) number differently. */
+enum {
+    U_lstat = 88, U_symlink = 89, U_readlink = 90, U_fchmod = 93,
+    U_statvfs = 103, U_fstatvfs = 104, U_rename = 134, U_gettimeofday = 156,
+    O_statfs = 35, O_fstatfs = 38, O_symlink = 90, O_lstat = 91,
+    O_readlink = 92, O_chsize = 0x0a28, O_ftime = 0x0b28, O_nap = 0x0c28,
+    O_rename = 0x3028,
+};
+
+/* The SVR4 fcntl command that frees the space of a file from l_start. */
+#define S_F_FREESP 11
+
+enum { X_none, X_brk, X_stat, X_ioctl, X_dents, X_statvfs, X_statfs, X_ftime };
+
+/* Linux struct statfs64 (i386, 84 bytes) at l to the SVR4 struct statvfs
+ * of UnixWare (156 bytes) at b. */
+static void statfs_to_statvfs(const unsigned char *l, unsigned char *b)
+{
+    uint32_t v[11];
+    memset(b, 0, 156);
+    v[0] = *(const uint32_t *)(l + 4);                 /* f_bsize */
+    v[1] = *(const uint32_t *)(l + 60);                /* f_frsize */
+    v[2] = (uint32_t)*(const uint64_t *)(l + 8);       /* f_blocks */
+    v[3] = (uint32_t)*(const uint64_t *)(l + 16);      /* f_bfree */
+    v[4] = (uint32_t)*(const uint64_t *)(l + 24);      /* f_bavail */
+    v[5] = (uint32_t)*(const uint64_t *)(l + 32);      /* f_files */
+    v[6] = (uint32_t)*(const uint64_t *)(l + 40);      /* f_ffree */
+    v[7] = v[6];                                       /* f_favail */
+    v[8] = *(const uint32_t *)(l + 48);                /* f_fsid */
+    if (!v[1])
+        v[1] = v[0];
+    memcpy(b, v, 36);
+    memcpy(b + 36, "scorun", 6);                       /* f_basetype */
+    *(uint32_t *)(b + 56) = *(const uint32_t *)(l + 56); /* f_namemax */
+}
+
+/* Linux struct statfs64 at l to the System V struct statfs of OpenServer
+ * (40 bytes: a short, then six longs, the name and the pack) at b. */
+static void statfs_to_sysv(const unsigned char *l, unsigned char *b)
+{
+    uint32_t v[6];
+    memset(b, 0, 40);
+    v[0] = *(const uint32_t *)(l + 4);                 /* f_bsize */
+    v[1] = *(const uint32_t *)(l + 60);                /* f_frsize */
+    v[2] = (uint32_t)*(const uint64_t *)(l + 8);       /* f_blocks */
+    v[3] = (uint32_t)*(const uint64_t *)(l + 16);      /* f_bfree */
+    v[4] = (uint32_t)*(const uint64_t *)(l + 32);      /* f_files */
+    v[5] = (uint32_t)*(const uint64_t *)(l + 40);      /* f_ffree */
+    memcpy(b + 4, v, 24);
+}
 
 /* Linux directory entries (struct linux_dirent64), n bytes at l, to SVR4
  * ones (d_ino and d_off of 32 bits, d_reclen, d_name) at b. Returns the
@@ -278,7 +335,7 @@ int main(int argc, char **argv)
 
         uint32_t snr = (uint32_t)R_AX(r), arg[4] = { 0 };
         rmem(sp + 4, arg, sizeof arg);
-        long     nr = -1;
+        long     nr = -1, handled = 1;
         int      extra = X_none;
         uint32_t la[3] = { arg[0], arg[1], arg[2] };
         uint32_t scratch = (sp - 512) & ~15u; /* below the program's stack */
@@ -312,15 +369,66 @@ int main(int argc, char **argv)
         case S_utime: nr = L_utime; break;
         case S_fcntl:
             /* F_DUPFD, F_GETFD, F_SETFD, F_GETFL: the same numbers. */
-            if (arg[1] <= 3)
+            if (arg[1] <= 3) {
                 nr = L_fcntl;
+            } else if (arg[1] == S_F_FREESP) {
+                /* struct flock: l_type, l_whence (shorts), l_start, l_len.
+                 * Only "free from l_start to the end" (ftruncate). */
+                int16_t  w[2];
+                uint32_t start[2];
+                if (rmem(arg[2], w, 4) == 0 && rmem(arg[2] + 4, start, 8) == 0
+                    && w[1] == 0 && start[1] == 0) {
+                    nr = L_ftruncate; la[1] = start[0];
+                }
+            }
             break;
         case S_getdents: nr = L_getdents64; extra = X_dents; break;
-        default: break;
+        case S_poll: nr = L_poll; break;
+        case S_pause: nr = L_pause; break;
+        case S_utssys:
+            /* uname into the old struct utsname: five fields of 9 bytes. */
+            if (arg[2] == 0) {
+                static const char uw[45] = "UNIX_SV\0\0scorun\0\0\0"
+                                           "4.2MP\0\0\0\0" "2.1.3\0\0\0\0"
+                                           "i386\0\0\0\0";
+                static const char os[45] = "SCO_SV\0\0\0scorun\0\0\0"
+                                           "3.2\0\0\0\0\0\0" "5.0.7\0\0\0\0"
+                                           "i386\0\0\0\0";
+                handled = wmem(arg[0], openserver ? os : uw, 45) < 0 ? -14 : 0;
+            }
+            break;
+        default:
+            if (!openserver) {
+                switch (snr) {
+                case U_lstat: nr = L_lstat64; la[1] = scratch; extra = X_stat; break;
+                case U_symlink: nr = L_symlink; break;
+                case U_readlink: nr = L_readlink; break;
+                case U_fchmod: nr = L_fchmod; break;
+                case U_statvfs: nr = L_statfs64; la[1] = 84; la[2] = scratch; extra = X_statvfs; break;
+                case U_fstatvfs: nr = L_fstatfs64; la[1] = 84; la[2] = scratch; extra = X_statvfs; break;
+                case U_rename: nr = L_rename; break;
+                case U_gettimeofday: nr = L_gettimeofday; la[1] = 0; break;
+                }
+            } else {
+                switch (snr) {
+                case O_lstat: nr = L_lstat64; la[1] = scratch; extra = X_stat; break;
+                case O_symlink: nr = L_symlink; break;
+                case O_readlink: nr = L_readlink; break;
+                case O_statfs: nr = L_statfs64; la[1] = 84; la[2] = scratch; extra = X_statfs; break;
+                case O_fstatfs: nr = L_fstatfs64; la[1] = 84; la[2] = scratch; extra = X_statfs; break;
+                case O_rename: nr = L_rename; break;
+                case O_chsize: nr = L_ftruncate; break;
+                case O_ftime: nr = L_gettimeofday; la[0] = scratch; la[1] = 0; extra = X_ftime; break;
+                case O_nap: nr = L_poll; la[0] = 0; la[1] = 0; la[2] = arg[0]; break;
+                }
+            }
+            break;
         }
 
         long res;
-        if (nr < 0) {
+        if (handled <= 0) {
+            res = handled; /* done here, with no Linux call */
+        } else if (nr < 0) {
             res = -38; /* ENOSYS */
         } else {
             /* int $0x80 over the lcall, for one step. */
@@ -355,6 +463,26 @@ int main(int argc, char **argv)
                 wmem(arg[1], b, 32);
                 res = 0;
             } else if (extra == X_ioctl) {
+                res = 0;
+            } else if (extra == X_statvfs || extra == X_statfs) {
+                unsigned char l[84], b[156];
+                rmem(scratch, l, 84);
+                if (extra == X_statvfs)
+                    statfs_to_statvfs(l, b);
+                else
+                    statfs_to_sysv(l, b);
+                wmem(arg[1], b, extra == X_statvfs ? 156 : 40);
+                res = 0;
+            } else if (extra == X_ftime) {
+                /* struct timeb: time, millitm, timezone, dstflag. */
+                uint32_t tv[2];
+                unsigned char tb[10] = { 0 };
+                uint16_t ms;
+                rmem(scratch, tv, 8);
+                ms = (uint16_t)(tv[1] / 1000);
+                memcpy(tb, &tv[0], 4);
+                memcpy(tb + 4, &ms, 2);
+                wmem(arg[0], tb, 10);
                 res = 0;
             } else if (extra == X_dents && res > 0) {
                 unsigned char *l = malloc((size_t)res), *b = malloc((size_t)res);
