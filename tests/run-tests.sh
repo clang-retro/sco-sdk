@@ -8,7 +8,8 @@
 #
 #   CC=.../bin/clang SYSROOT=... SCORUN=... tests/run-tests.sh [OUT]
 #
-# CC is clang from clang-retro/llvm and SYSROOT the sysroot made by
+# CC is clang from clang-retro/llvm (CXX, default $CC++, is clang++;
+# CXXTEST=no skips the C++ test) and SYSROOT the sysroot made by
 # build-sysroot.sh. SCORUN is the scorun program (default: built from
 # tools/scorun.c with the host's cc into OUT). OUT (default ./tests-out)
 # gets the programs and their output.
@@ -18,6 +19,7 @@
 set -e
 here=$(cd "$(dirname "$0")/.." && pwd)
 CC=${CC:-clang}
+CXX=${CXX:-${CC}++}
 : "${SYSROOT:?set SYSROOT}"
 out=${1:-$PWD/tests-out}
 mkdir -p "$out"
@@ -75,6 +77,25 @@ if $CC $flags -O2 "$here/examples/hello.c" -o "$out/hello"; then
   check "hello" 0 "Hello, world from ./hello! 42 123456789 3.25" "./hello"
 else
   bad "build hello"
+fi
+# C++26 with libc++, exceptions, RTTI, threads, thread_local,
+# <filesystem>, time zones and the UTF-8 locale (examples/cxx26test.cpp).
+# The time zone database is tzdata.zi in the sysroot (TZDIR).
+if [ "${CXXTEST:-yes}" != no ]; then
+  TZDIR=$(cd "$SYSROOT" && pwd)/usr/share/zoneinfo
+  export TZDIR
+  for o in -O0 -O2; do
+    n=sco$o
+    if $CXX $flags -std=c++26 -fexperimental-library $o "$here/examples/cxx26test.cpp" \
+      -o "$out/cxx26test$n"; then
+      ok "build cxx26test$n"
+      check "cxx26test$n" 0 "cxx26test: static destructor ran" "./cxx26test$n"
+      SCORUN_FLAGS=-o check "cxx26test$n-openserver" 0 "cxx26test: static destructor ran" \
+        "./cxx26test$n"
+    else
+      bad "build cxx26test$n"
+    fi
+  done
 fi
 # The exit status gets back to the caller.
 printf 'int main(void) { return 3; }\n' >"$out/exit3.c"

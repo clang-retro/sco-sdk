@@ -8,6 +8,7 @@ the program and gives the result back the SCO way.
 
     scorun [-v] [-o] PROGRAM [ARGS...]
 
-`-o` gives OpenServer's error numbers in place of UnixWare's, and `-v`
-prints each call. Only the calls the sysroot's C library makes are
-translated.
+`-o` runs the program as OpenServer does: `uname` gives `SCO_SV` in place
+of `UNIX_SV`, the calls that OpenServer numbers differently use its
+numbers, and the error numbers are OpenServer's. `-v` prints each call.
+Only the calls the sysroot's C library makes are translated.
