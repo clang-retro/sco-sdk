@@ -3,59 +3,28 @@
 [![built with clang-retro](https://clang-retro.github.io/assets/brand/badges/built-with.svg)](https://clang-retro.github.io/)
 [![target: SCO UNIX](https://clang-retro.github.io/assets/brand/badges/sco.svg)](https://github.com/clang-retro/sco-sdk)
 
-The SCO SDK has a sysroot, examples and tests for SCO UnixWare and
-OpenServer on 32-bit x86. Use it with clang from
-[clang-retro/llvm](https://github.com/clang-retro/llvm) and its
-`i386-pc-sco` target. You do not need files from SCO.
+The SCO SDK lets you make programs for SCO UnixWare and OpenServer on
+32-bit x86, with clang from
+[clang-retro/llvm](https://github.com/clang-retro/llvm). It has a C
+library, the C++ library, examples and tests. You do not need files
+from SCO.
 
 Completeness: 57% ([how we measure it](docs/completeness.md))
 
-| System | Releases | State |
-|---|---|---|
-| SCO UnixWare | 2.x, 7.x (and Caldera OpenUNIX 8) | static programs work, tested in scorun |
-| SCO OpenServer | 5.0.x, 6.0 | static programs work, tested in scorun |
+## Get started
 
-No program has operated on a real UnixWare or OpenServer system yet.
-
-The sysroot has the C++ library of LLVM (libc++): C++26 with exceptions,
-RTTI, threads, `<filesystem>` and time zones. Refer to [C++](docs/cxx.md).
-
-## Quick start
-
-Install the compiler and the SCO sysroot with one command
-(Linux x86_64):
-
-```sh
-curl -fsSL https://clang-retro.github.io/install.sh | sh -s -- sco
-export PATH="$HOME/.local/opt/clang-retro/bin:$PATH"
-clang --config=sco.cfg -O2 hello.c -o hello
-```
-
-Or use the Docker image (any host that runs Docker):
-
-```sh
-docker run --rm -v "$PWD:/src" ghcr.io/clang-retro/sco clang -O2 hello.c -o hello
-```
-
-Refer to [Installing](docs/install.md) for all of the options, and to
-[Building](docs/building.md) to build the sysroot yourself.
-
-To start a CMake project, use the [CMake template](https://github.com/clang-retro/cmake-template):
-
-```sh
-cmake -B build -DCLANG_RETRO_TARGET=sco
-cmake --build build
-```
-
-Refer to [Start a CMake project](docs/cmake.md).
+- [Install the compiler and the SDK](docs/install.md). One command
+  installs them on Linux. A Docker image is also available.
+- [Start a CMake project](docs/cmake.md).
+- [Build the sysroot yourself](docs/building.md).
 
 ## Documentation
 
-Refer to [docs/index.md](docs/index.md) and
-[Installing](docs/install.md).
+- [All documentation and supported systems](docs/index.md)
+- [C++](docs/cxx.md)
+- [Running programs on Linux](docs/running.md)
 
 ## License
 
 The SDK is under the Apache License v2.0 with LLVM Exceptions, the
-license of the LLVM Project.
-Refer to [LICENSE](LICENSE) and [docs/license.md](docs/license.md).
+license of the LLVM Project. Refer to [LICENSE](LICENSE) and [docs/license.md](docs/license.md).
